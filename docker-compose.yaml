@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:latest # It's good practice to specify a tag, e.g., postgres:15
+    restart: always
+    # Use a .env file for sensitive data like passwords (see .env file below)
+    env_file:
+      - .env
+    # 1. CRITICAL: Persist the actual database data using a named volume
+    # 2. Your backup volume is kept for manual backups
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backups:/backups
+    # Expose port 5433 to the host machine for external access.
+    # The 'expose' key was redundant and has been removed.
+    ports:
+      - "5433:5433"
+    # Set shared memory limit, which is important for Postgres
+    shm_size: 128mb
+    # Command to make Postgres listen on port 5433 inside the container
+    command: -p 5433
+
+  adminer:
+    image: adminer
+    restart: always
+    ports:
+      - "8080:8080"
+    # depends_on ensures the db container starts before the adminer container
+    depends_on:
+      - db
+
+# Define the named volume for persistent data storage
+volumes:
+  postgres_data:
+    driver: local
